@@ -59,6 +59,9 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
+  assets:
+    - assets/spacecraft/
+
   # Console type system (same as the RedSight mission console). Open Font License, see assets/fonts/.
   fonts:
     - family: ChakraPetch

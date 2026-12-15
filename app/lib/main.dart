@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'api.dart';
+import 'screens/explain_screen.dart';
 import 'screens/overview_screen.dart';
 import 'screens/telemetry_screen.dart';
 import 'theme.dart';
@@ -37,6 +38,9 @@ class _Workspace {
 const _workspaces = [
   _Workspace('Overview', Icons.space_dashboard_outlined,
       'How the four models compare on NASA SMAP and MSL telemetry: the notebook’s results.', [Evidence.nasa, Evidence.ai]),
+  _Workspace('Explain', Icons.school_outlined,
+      'The project step by step: the two spacecraft in 3D, a model catching an anomaly live, and what the models look like.',
+      [Evidence.nasa, Evidence.ai]),
   _Workspace('Telemetry', Icons.satellite_alt_outlined,
       'One channel at a time: the telemetry, each model’s anomaly score, and the anomalies NASA engineers labeled.',
       [Evidence.nasa, Evidence.ai]),
@@ -80,7 +84,9 @@ class _HomeShellState extends State<HomeShell> {
   @override
   Widget build(BuildContext context) {
     final pages = [
-      OverviewScreen(api: widget.api, onOpenTelemetry: () => _go(1)),
+      OverviewScreen(api: widget.api, onOpenTelemetry: () => _go(2), onOpenExplain: () => _go(1)),
+      // its animations only run while this workspace is on screen
+      TickerMode(enabled: tab == 1, child: ExplainScreen(api: widget.api)),
       TelemetryScreen(api: widget.api),
     ];
     final wide = MediaQuery.sizeOf(context).width >= 1024;
@@ -105,7 +111,7 @@ class _HomeShellState extends State<HomeShell> {
             Expanded(child: ColoredBox(color: kVoid, child: body)),
           ]);
 
-    // Console shortcuts: 1–2 switch workspaces.
+    // Console shortcuts: 1–3 switch workspaces.
     return CallbackShortcuts(
       bindings: {
         for (int i = 0; i < _workspaces.length; i++)
@@ -418,7 +424,7 @@ class _StatusBar extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
             ),
           ),
-          const KeyHint(combo: '1–2', action: 'workspaces'),
+          const KeyHint(combo: '1–3', action: 'workspaces'),
         ]),
       );
 }

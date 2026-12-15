@@ -73,6 +73,10 @@ On the Android emulator use `http://10.0.2.2:8000`. Tests: `PYTHONPATH=src pytes
 
 ## App
 
+* **Explain**: the project step by step for a first-time viewer. The SMAP satellite and the Curiosity rover
+  in 3D (rendered in Blender, drag to turn), an animation of a model reading the last 250 values, guessing
+  the next one and raising an alarm on real telemetry (D-7, M-2), diagrams of the four models, and how
+  many labeled anomalies each one found or missed.
 * **Overview**: the comparison table, precision / recall / F1 for each model, and the four confusion
   matrices, as in the notebook.
 * **Telemetry**: pick a channel and a model. You see the telemetry against the model's prediction,
@@ -100,7 +104,8 @@ src/spacecraft_ai/
 scripts/
   download_data.py  # SMAP/MSL dataset from Kaggle
   train_models.py   # runs notebook.py and writes results/
-app/                # Flutter dashboard (lib/screens: overview, telemetry)
+app/                # Flutter dashboard (lib/screens: overview, explain, telemetry)
+blender/            # build_spacecraft.py: the 3D models and turntable renders (app/assets/spacecraft)
 results/            # summary.json and per-channel results
 tests/              # API tests
 data/               # downloaded data (git-ignored)

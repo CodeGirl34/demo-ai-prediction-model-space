@@ -6,7 +6,7 @@ on:
   pull_request:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   python:
@@ -58,3 +58,12 @@ jobs:
           name: web-build
           path: app/build/web
           retention-days: 14
+      - name: push the web build to the web-build branch (preview)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/notebook-models'
+        run: |
+          cd build/web
+          git init -q -b web-build
+          git add -A
+          git -c user.name="github-actions" -c user.email="github-actions@users.noreply.github.com" \
+            commit -q -m "Web build of ${GITHUB_SHA}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" web-build

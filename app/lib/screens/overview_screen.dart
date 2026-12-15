@@ -9,9 +9,10 @@ import '../widgets.dart';
 
 /// The notebook's results: how the four models compare on the test channels.
 class OverviewScreen extends StatefulWidget {
-  const OverviewScreen({super.key, required this.api, required this.onOpenTelemetry});
+  const OverviewScreen({super.key, required this.api, required this.onOpenTelemetry, required this.onOpenExplain});
   final Api api;
   final VoidCallback onOpenTelemetry;
+  final VoidCallback onOpenExplain;
 
   @override
   State<OverviewScreen> createState() => _OverviewScreenState();
@@ -66,7 +67,7 @@ class _OverviewScreenState extends State<OverviewScreen> {
           ),
         ),
         const SizedBox(height: 18),
-        _HowItWorks(data: data, onOpenTelemetry: widget.onOpenTelemetry),
+        _HowItWorks(data: data, onOpenTelemetry: widget.onOpenTelemetry, onOpenExplain: widget.onOpenExplain),
         const SizedBox(height: 22),
         const _SectionLabel('Results on the test channels'),
         const SizedBox(height: 10),
@@ -158,9 +159,10 @@ class _SectionLabel extends StatelessWidget {
 
 /// The notebook's method in three plain steps.
 class _HowItWorks extends StatelessWidget {
-  const _HowItWorks({required this.data, required this.onOpenTelemetry});
+  const _HowItWorks({required this.data, required this.onOpenTelemetry, required this.onOpenExplain});
   final Map<String, dynamic> data;
   final VoidCallback onOpenTelemetry;
+  final VoidCallback onOpenExplain;
 
   @override
   Widget build(BuildContext context) {
@@ -209,11 +211,18 @@ class _HowItWorks extends StatelessWidget {
           Metric(label: 'Anomaly share', value: pct(data['anomaly_share'] as num?), color: kCaution),
         ]),
         const SizedBox(height: 14),
-        FilledButton.icon(
-          onPressed: onOpenTelemetry,
-          icon: const Icon(Icons.satellite_alt, size: 18),
-          label: const Text('Inspect channels'),
-        ),
+        Wrap(spacing: 10, runSpacing: 10, children: [
+          FilledButton.icon(
+            onPressed: onOpenExplain,
+            icon: const Icon(Icons.school, size: 18),
+            label: const Text('Explain it step by step'),
+          ),
+          OutlinedButton.icon(
+            onPressed: onOpenTelemetry,
+            icon: const Icon(Icons.satellite_alt, size: 18),
+            label: const Text('Inspect channels'),
+          ),
+        ]),
       ]),
     );
   }

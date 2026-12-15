@@ -15,6 +15,11 @@ String apiBase() {
   return 'http://localhost:8000';
 }
 
+/// `--dart-define=STATIC_DATA=true`: read the API's answers as JSON files next to the web app
+/// (`api/summary.json`, `api/telemetry/channels/P-1.json`, ...), so the build can be hosted with no
+/// server. `scripts/export_static_api.py` writes those files.
+const kStaticData = bool.fromEnvironment('STATIC_DATA');
+
 class ApiException implements Exception {
   ApiException(this.message);
   final String message;
@@ -31,7 +36,8 @@ class Api {
   final http.Client _client;
 
   Future<dynamic> _get(String path) async {
-    final r = await _client.get(Uri.parse('$base$path'));
+    final uri = kStaticData ? Uri.base.resolve('${path.substring(1)}.json') : Uri.parse('$base$path');
+    final r = await _client.get(uri);
     return _decode(r);
   }
 

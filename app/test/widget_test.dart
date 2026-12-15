@@ -29,7 +29,7 @@ void main() {
     tester.view.physicalSize = const Size(1400, 2400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    // the summary committed in the repo: the notebook's saved output
+    // the summary committed in the repo (scripts/train_models.py on the full dataset)
     final summary = File('../results/summary.json').readAsStringSync();
     final api = Api(
         base: 'http://test',
@@ -42,6 +42,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Comparison table'.toUpperCase()), findsOneWidget);
     expect(find.text('Neural network (NumPy)'), findsWidgets);
-    expect(find.text('0.483'), findsOneWidget); // best F1 in the notebook
+    expect(find.text('0.447'), findsOneWidget); // best F1: the NumPy network
   });
 }

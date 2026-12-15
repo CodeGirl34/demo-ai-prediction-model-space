@@ -25,7 +25,7 @@ SMAP / MSL telemetry ──► 4 models predict the next value ──► error =
 5. **Threshold**: the channels are split in half at random. The threshold with the best F1 is picked
    on the 40 validation channels and used unchanged on the 41 test channels.
 
-## Results (test channels, from the notebook)
+## Results (test channels)
 
 28,425 test windows; 14.7 % of them fall inside a labeled anomaly. 51 labeled anomaly ranges.
 
@@ -34,15 +34,16 @@ SMAP / MSL telemetry ──► 4 models predict the next value ──► error =
 | Decision tree | 1.084 | 0.530 | 0.187 | 0.660 | 0.292 | 47 / 51 |
 | Random forest | 1.440 | 0.653 | 0.229 | 0.574 | 0.327 | 49 / 51 |
 | Neural network (sklearn) | 1.660 | 0.768 | 0.295 | 0.418 | 0.346 | 47 / 51 |
-| **Neural network (NumPy)** | 1.500 | 0.802 | **0.392** | 0.630 | **0.483** | 44 / 51 |
+| **Neural network (NumPy)** | 1.419 | 0.761 | **0.338** | 0.656 | **0.447** | 47 / 51 |
 | Always "normal" (baseline) | – | 0.853 | 0.000 | 0.000 | 0.000 | 0 / 51 |
 
 The baseline shows why accuracy alone misleads: saying "normal" every time scores 85 % and finds nothing.
 A range counts as found if at least one window inside it is flagged.
 
-`results/summary.json` holds these numbers until you rerun the models. The notebook did not seed the
-NumPy network, so its row changes a little from run to run; `scripts/train_models.py` seeds it
-(seed 0) so reruns match each other.
+These come from `scripts/train_models.py` on the full dataset. The decision tree, random forest and
+scikit-learn network match the notebook exactly. The notebook did not seed the NumPy network, so its
+score changes from run to run (the notebook's run: precision 0.392, recall 0.630, F1 0.483, 44 / 51
+ranges); the script seeds it (seed 0) so reruns give the same numbers.
 
 ## Run it
 

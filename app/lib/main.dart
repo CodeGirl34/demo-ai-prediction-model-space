@@ -202,7 +202,8 @@ class _StationRail extends StatelessWidget {
         Container(
           padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
           decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: kSeam))),
-          child: const BrandMark(),
+          // shrinks to fit when a large system font makes the title wider than the rail
+          child: const FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: BrandMark()),
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
@@ -440,7 +441,9 @@ class _MobileTopBar extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: const BoxDecoration(color: kHull, border: Border(bottom: BorderSide(color: kSeam))),
       child: Row(children: [
-        const BrandMark(compact: true),
+        const Flexible(
+            child: FittedBox(
+                fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: BrandMark(compact: true))),
         const Spacer(),
         LedDot(color: color, pulse: link != _Link.offline),
         const SizedBox(width: 8),

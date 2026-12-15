@@ -39,7 +39,9 @@ void main() {
               _ => http.Response(jsonEncode({'detail': 'No per-channel results yet: run scripts/train_models.py'}), 503),
             }));
     await tester.pumpWidget(SpacecraftAiApp(api: api));
-    await tester.pumpAndSettle();
+    // the "online" light pulses forever, so wait a fixed time instead of pumpAndSettle
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
     expect(find.text('Comparison table'.toUpperCase()), findsOneWidget);
     expect(find.text('Neural network (NumPy)'), findsWidgets);
     expect(find.text('0.447'), findsOneWidget); // best F1: the NumPy network

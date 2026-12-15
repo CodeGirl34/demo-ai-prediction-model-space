@@ -29,8 +29,8 @@ class ExplainScreen extends StatelessWidget {
       const SizedBox(height: 22),
       const _Step(n: 1, title: 'Where the data comes from'),
       const SizedBox(height: 10),
-      Wrap(spacing: 12, runSpacing: 12, children: const [
-        _SpacecraftCard(
+      LayoutBuilder(builder: (context, c) {
+        const smap = _SpacecraftCard(
           name: 'SMAP satellite',
           prefix: 'smap',
           subtitle: 'Soil Moisture Active Passive · Earth orbit · launched 2015',
@@ -40,8 +40,8 @@ class ExplainScreen extends StatelessWidget {
             ('Gold body', 'thermal blanket that keeps the electronics at a safe temperature'),
             ('Solar array', 'powers the spacecraft'),
           ],
-        ),
-        _SpacecraftCard(
+        );
+        const msl = _SpacecraftCard(
           name: 'Curiosity rover',
           prefix: 'msl',
           subtitle: 'Mars Science Laboratory · on Mars since 2012',
@@ -52,8 +52,17 @@ class ExplainScreen extends StatelessWidget {
             ('RTG at the back', 'nuclear power source'),
             ('Robotic arm', 'drill, microscope and spectrometer'),
           ],
-        ),
-      ]),
+        );
+        // side by side when there is room, stacked on phones
+        if (c.maxWidth < 640) {
+          return const Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [smap, SizedBox(height: 12), msl]);
+        }
+        return const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(child: smap),
+          SizedBox(width: 12),
+          Expanded(child: msl),
+        ]);
+      }),
       const SizedBox(height: 8),
       Text('3D models made in Blender. Shapes are simplified. Drag a spacecraft to turn it.',
           style: readout(size: 11, color: kInkFaint)),
@@ -110,9 +119,7 @@ class _SpacecraftCard extends StatelessWidget {
   final List<(String, String)> parts;
 
   @override
-  Widget build(BuildContext context) => ConstrainedBox(
-        constraints: const BoxConstraints(minWidth: 300, maxWidth: 520),
-        child: SectionCard(
+  Widget build(BuildContext context) => SectionCard(
           title: name,
           icon: Icons.view_in_ar,
           evidence: const [Evidence.nasa],
@@ -137,7 +144,6 @@ class _SpacecraftCard extends StatelessWidget {
                 ]),
               ),
           ]),
-        ),
       );
 }
 

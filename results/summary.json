@@ -1,0 +1,87 @@
+{
+ "source": "Ml2_final.ipynb (saved notebook output). Rerun scripts/train_models.py to regenerate.",
+ "data": {
+  "channels": 81,
+  "validation_channels": 40,
+  "test_channels": 41,
+  "test_windows": 28425,
+  "anomaly_share": 0.147,
+  "train_windows": 15907
+ },
+ "models": {
+  "Decision tree": {
+   "accuracy": 0.530202,
+   "precision": 0.187462,
+   "recall": 0.660273,
+   "f1": 0.292016,
+   "tp": 2754,
+   "fp": 11937,
+   "fn": 1417,
+   "tn": 12317,
+   "threshold": 1.083703,
+   "ranges_found": 47,
+   "ranges_total": 51,
+   "train_mse": 0.001831,
+   "val_mse": 0.005682
+  },
+  "Random forest": {
+   "accuracy": 0.653228,
+   "precision": 0.22867,
+   "recall": 0.574443,
+   "f1": 0.327121,
+   "tp": 2396,
+   "fp": 8082,
+   "fn": 1775,
+   "tn": 16172,
+   "threshold": 1.440073,
+   "ranges_found": 49,
+   "ranges_total": 51,
+   "train_mse": 0.00095,
+   "val_mse": 0.004613
+  },
+  "Neural network (sklearn)": {
+   "accuracy": 0.76788,
+   "precision": 0.294705,
+   "recall": 0.417646,
+   "f1": 0.345566,
+   "tp": 1742,
+   "fp": 4169,
+   "fn": 2429,
+   "tn": 20085,
+   "threshold": 1.660396,
+   "ranges_found": 47,
+   "ranges_total": 51,
+   "train_mse": 0.001247,
+   "val_mse": 0.006122
+  },
+  "Neural network (NumPy)": {
+   "accuracy": 0.802252,
+   "precision": 0.391888,
+   "recall": 0.630065,
+   "f1": 0.483221,
+   "tp": 2628,
+   "fp": 4078,
+   "fn": 1543,
+   "tn": 20176,
+   "threshold": 1.49994,
+   "ranges_found": 44,
+   "ranges_total": 51,
+   "train_mse": 0.004088,
+   "val_mse": 0.007069
+  },
+  "Always 'normal' (baseline)": {
+   "accuracy": 0.853263,
+   "precision": 0.0,
+   "recall": 0.0,
+   "f1": 0.0,
+   "tp": 0,
+   "fp": 0,
+   "fn": 4171,
+   "tn": 24254,
+   "threshold": null,
+   "ranges_found": 0,
+   "ranges_total": 51
+  }
+ },
+ "sklearn_loss_curve": []
+}

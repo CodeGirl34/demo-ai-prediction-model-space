@@ -35,12 +35,6 @@ class Api {
     return _decode(r);
   }
 
-  Future<dynamic> _post(String path, Map<String, dynamic> body) async {
-    final r = await _client.post(Uri.parse('$base$path'),
-        headers: {'Content-Type': 'application/json'}, body: jsonEncode(body));
-    return _decode(r);
-  }
-
   dynamic _decode(http.Response r) {
     if (r.statusCode != 200) {
       String detail = r.body;
@@ -53,28 +47,14 @@ class Api {
   }
 
   Future<Map<String, dynamic>> health() async => await _get('/api/health');
-  Future<Map<String, dynamic>> summary() async => await _get('/api/summary');
-  Future<List<dynamic>> missions() async => await _get('/api/missions');
-  Future<List<dynamic>> telemetryChannels() async => await _get('/api/telemetry/channels');
-  Future<Map<String, dynamic>> telemetryChannel(String id) async =>
-      await _get('/api/telemetry/channels/$id');
-  Future<Map<String, dynamic>> journey() async => await _get('/api/journey');
-  Future<Map<String, dynamic>> trajectory(String mission, {int step = 10}) async =>
-      await _get('/api/missions/$mission/trajectory?step=$step');
 
-  Future<Map<String, dynamic>> replay(
-    String mission, {
-    required String channel,
-    List<Map<String, dynamic>> faults = const [],
-    int randomFaults = 0,
-    int seed = 0,
-    List<Map<String, dynamic>> gusts = const [],
-  }) async =>
-      await _post('/api/missions/$mission/replay', {
-        'channel': channel,
-        'faults': faults,
-        'random_faults': randomFaults,
-        'seed': seed,
-        'gusts': gusts,
-      });
+  /// The notebook's comparison table: every model's threshold, precision, recall, F1 and ranges found.
+  Future<Map<String, dynamic>> summary() async => await _get('/api/summary');
+
+  /// One entry per SMAP/MSL channel, test channels first.
+  Future<List<dynamic>> telemetryChannels() async => await _get('/api/telemetry/channels');
+
+  /// One channel: the telemetry, and each model's prediction, anomaly score and threshold.
+  Future<Map<String, dynamic>> telemetryChannel(String id) async =>
+      await _get('/api/telemetry/channels/${Uri.encodeComponent(id)}');
 }

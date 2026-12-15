@@ -1,121 +1,79 @@
-"""FastAPI app.
+"""FastAPI app for the notebook's four anomaly-detection models.
 
     uvicorn spacecraft_ai.api.app:app --app-dir src --port 8000
 
 Interactive docs at /docs. If the Flutter web build exists (app/build/web), it is served at /.
+The results come from scripts/train_models.py (results/summary.json, results/channels/).
 """
-from contextlib import asynccontextmanager
-from typing import Literal
+import json
+from functools import lru_cache
+from pathlib import Path
 
-from fastapi import FastAPI, HTTPException, Query, Response
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field
 
-from ..faults.inject import FAULT_TYPES
-from ..faults.wind import GUST_PHASES, GUST_STRENGTHS
-from ..faults.experiment import CHANNELS
-from ..phases.classifier import EDL_PHASES
-from .engine import Engine, ROOT, MISSIONS
+from ..notebook import MODELS
 
-FaultKind = Literal[tuple(FAULT_TYPES)]
-Phase = Literal[tuple(EDL_PHASES)]
-GustPhase = Literal[tuple(GUST_PHASES)]
-GustStrength = Literal[tuple(GUST_STRENGTHS)]
-Channel = Literal[tuple(CHANNELS)]
-MissionId = Literal[tuple(MISSIONS)]
+ROOT = Path(__file__).resolve().parents[3]
+RESULTS = ROOT / "results"
+MAX_POINTS = 1500
 
-state: dict = {}
-
-
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    state["engine"] = Engine()
-    yield
-    state.clear()
-
-
-app = FastAPI(title="Spacecraft AI", version="0.1.0", lifespan=lifespan,
-              description="Phase-aware spacecraft anomaly detection: Mars landing replays with fault "
-                          "injection, mission-phase classification, and NASA MSL telemetry anomalies.")
+app = FastAPI(title="Spacecraft AI", version="0.2.0",
+              description="Spacecraft telemetry anomaly detection on NASA SMAP & MSL: decision tree, random forest, "
+                          "scikit-learn neural network and NumPy neural network.")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
 
-def engine() -> Engine:
-    return state["engine"]
+def results_dir() -> Path:
+    return RESULTS
 
 
-class FaultRequest(BaseModel):
-    kind: FaultKind
-    phase: Phase
-    magnitude_frac: float | None = Field(None, ge=0, le=1, description="fault size as a fraction of the channel range")
+@lru_cache(maxsize=4)
+def _read(path: Path, mtime: float):
+    return json.loads(path.read_text())
 
 
-class GustRequest(BaseModel):
-    phase: GustPhase = Field(description="no gusts in approach: there is no air above ~125 km")
-    strength: GustStrength = "strong"
+def _load(rel: str, missing: str):
+    path = results_dir() / rel
+    if not path.exists():
+        raise HTTPException(503, missing)
+    return _read(path, path.stat().st_mtime)
 
 
-class ReplayRequest(BaseModel):
-    channel: Channel = "vertical_speed_m_s"
-    faults: list[FaultRequest] = Field(default_factory=list, max_length=5)
-    random_faults: int = Field(0, ge=0, le=4, description="extra faults with random type and phase")
-    gusts: list[GustRequest] = Field(default_factory=list, max_length=3,
-                                     description="wind gusts: they move the spacecraft, every sensor stays healthy")
-    seed: int = 0
+NOT_TRAINED = "No per-channel results yet: run scripts/train_models.py"
 
 
 @app.get("/api/health")
 def health():
-    e = engine()
-    return {"status": "ok", "models_trained_on": e.trained_on, "channels": CHANNELS,
-            "fault_types": FAULT_TYPES, "phases": EDL_PHASES,
-            "gust_phases": GUST_PHASES, "gust_strengths": GUST_STRENGTHS}
+    return {"status": "ok", "models": MODELS,
+            "channels_ready": (results_dir() / "channels" / "index.json").exists()}
 
 
 @app.get("/api/summary")
 def summary():
-    return engine().summary()
-
-
-@app.get("/api/missions")
-def missions():
-    return engine().missions()
-
-
-@app.get("/api/missions/{mission}/trajectory")
-def trajectory(mission: MissionId, step: int = Query(10, ge=1, le=1000)):
-    return engine().trajectory(mission, step)
-
-
-@app.post("/api/missions/{mission}/replay")
-def replay(mission: MissionId, req: ReplayRequest):
-    return engine().replay(mission, req.channel, [f.model_dump() for f in req.faults], req.random_faults, req.seed,
-                           gusts=[g.model_dump() for g in req.gusts])
-
-
-@app.get("/api/journey")
-def journey():
-    """Perseverance's Earth -> Mars cruise from NASA SPICE (see scripts/export_journey.py)."""
-    path = ROOT / "models" / "serving" / "m2020_journey.json"
-    if not path.exists():
-        raise HTTPException(503, "journey data missing: run scripts/export_journey.py")
-    return Response(path.read_bytes(), media_type="application/json")
+    return _load("summary.json", "results/summary.json missing: run scripts/train_models.py")
 
 
 @app.get("/api/telemetry/channels")
 def telemetry_channels():
-    return engine().telemetry_channels()
+    return _load("channels/index.json", NOT_TRAINED)
 
 
 @app.get("/api/telemetry/channels/{chan_id}")
 def telemetry_channel(chan_id: str):
-    try:
-        return engine().telemetry_channel(chan_id)
-    except KeyError:
+    index = _load("channels/index.json", NOT_TRAINED)
+    if chan_id not in {c["chan_id"] for c in index}:
         raise HTTPException(404, f"unknown channel {chan_id}")
-    except FileNotFoundError as e:
-        raise HTTPException(503, str(e))
+    d = _load(f"channels/{chan_id}.json", NOT_TRAINED)
+    n = len(d["time"])
+    step = max(1, -(-n // MAX_POINTS))          # thin long channels for the charts
+    thin = slice(None, None, step)
+    return {**{k: d[k] for k in ("chan_id", "spacecraft", "split", "labeled_anomalies")},
+            "step": step, "time": d["time"][thin], "value": d["value"][thin],
+            "models": {name: {"prediction": m["prediction"][thin], "score": m["score"][thin],
+                              **{k: m[k] for k in ("threshold", "ranges_found", "flagged_windows", "tp", "fp", "fn")}}
+                       for name, m in d["models"].items()}}
 
 
 WEB = ROOT / "app" / "build" / "web"

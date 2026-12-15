@@ -5,7 +5,7 @@
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "Mission control dashboard for phase-aware spacecraft anomaly detection",
+    "description": "Dashboard for spacecraft telemetry anomaly detection on NASA SMAP & MSL",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

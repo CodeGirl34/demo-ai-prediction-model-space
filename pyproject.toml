@@ -5,10 +5,9 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "spacecraft-ai"
 version = "0.1.0"
-description = "Phase-aware spacecraft anomaly detection (SMAP/MSL telemetry + Mars 2020 trajectory)"
+description = "Spacecraft telemetry anomaly detection on NASA SMAP & MSL (decision tree, random forest, neural networks)"
 requires-python = ">=3.10"
-dependencies = ["numpy", "pandas", "scikit-learn", "torch", "matplotlib", "spiceypy",
-                "fastapi", "uvicorn[standard]", "joblib"]
+dependencies = ["numpy", "pandas", "scikit-learn", "matplotlib", "fastapi", "uvicorn[standard]"]
 
 [project.optional-dependencies]
 dev = ["pytest", "httpx"]

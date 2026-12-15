@@ -32,63 +32,29 @@ const kObserved = Color(0xFF56D8F4); // NASA data (measured / reconstructed by N
 const kObservedSoft = Color(0xFF0E2A33);
 const kDerived = Color(0xFFB9A4F5); // AI output (our models)
 const kDerivedSoft = Color(0xFF221C3A);
-const kScenario = Color(0xFFF59A5F); // simulated (faults we injected)
-const kScenarioSoft = Color(0xFF33200F);
-const kWind = Color(0xFF8EB8FF); // wind gusts we added: a real push, not a broken sensor
-const kWindSoft = Color(0xFF16233A);
 
 // -- Fonts ------------------------------------------------------------------------
 const kFontDisplay = 'ChakraPetch';
 const kFontBody = 'IBMPlexSans';
 const kFontData = 'IBMPlexMono';
 
-const phaseColors = <String, Color>{
-  'approach': Color(0xFF8A94A3),
-  'entry': Color(0xFFE5484D),
-  'parachute': Color(0xFF56D8F4),
-  'powered_descent': Color(0xFFFFB224),
-  'sky_crane': Color(0xFF4FD08A),
+/// One colour per model from the notebook, used in every chart and table.
+const modelColors = <String, Color>{
+  'Decision tree': Color(0xFFF59A5F),
+  'Random forest': Color(0xFF4FD08A),
+  'Neural network (sklearn)': Color(0xFF8EB8FF),
+  'Neural network (NumPy)': Color(0xFFB9A4F5),
 };
 
-const phaseLabels = <String, String>{
-  'approach': 'Approach',
-  'entry': 'Entry',
-  'parachute': 'Parachute',
-  'powered_descent': 'Powered descent',
-  'sky_crane': 'Sky crane',
+/// Short names for tight spaces (tabs, legends on phones).
+const modelShort = <String, String>{
+  'Decision tree': 'Tree',
+  'Random forest': 'Forest',
+  'Neural network (sklearn)': 'NN sklearn',
+  'Neural network (NumPy)': 'NN NumPy',
 };
 
-const faultLabels = <String, String>{
-  'spike': 'Spike',
-  'bias': 'Bias',
-  'drift': 'Drift',
-  'stuck': 'Stuck sensor',
-  'noise': 'Noise burst',
-  'dropout': 'Dropout',
-};
-
-/// What each fault does to the reading, in plain words (shown when adding one).
-const faultHelp = <String, String>{
-  'spike': 'A split-second glitch: one wild reading, then back to normal.',
-  'bias': 'The reading jumps by a fixed amount and stays off for a few seconds.',
-  'drift': 'The reading slowly creeps away from the true value.',
-  'stuck': 'The sensor freezes on its last value. Hard to see when the real value is not changing much.',
-  'noise': 'The reading turns jittery for a few seconds, like heavy vibration.',
-  'dropout': 'The sensor reads zero. Invisible when the real value is already close to zero.',
-};
-
-const gustLabels = <String, String>{'light': 'Light gust', 'strong': 'Strong gust', 'severe': 'Severe gust'};
-const gustSpeeds = <String, int>{'light': 10, 'strong': 20, 'severe': 35};
-
-/// Compass point the wind blows towards (degrees clockwise from north).
-String compass(num deg) => const ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][((deg % 360) / 45).round() % 8];
-
-String channelUnit(String channel) => channel == 'sensed_accel_m_s2' ? 'm/s²' : 'm/s';
-
-const channelLabels = <String, String>{
-  'vertical_speed_m_s': 'Vertical speed (m/s)',
-  'sensed_accel_m_s2': 'IMU acceleration (m/s²)',
-};
+const kBaseline = "Always 'normal' (baseline)";
 
 /// Uppercase console micro-label (RedSight `.label-console`). Pass the text already upper-cased.
 TextStyle consoleLabel({Color color = kInkFaint, double size = 11, FontWeight weight = FontWeight.w500}) =>
@@ -214,8 +180,8 @@ ThemeData buildTheme() {
           const OutlineInputBorder(borderRadius: BorderRadius.zero, borderSide: BorderSide(color: kSignal)),
     ),
     chipTheme: base.chipTheme.copyWith(
-      backgroundColor: kScenarioSoft.withValues(alpha: 0.6),
-      side: BorderSide(color: kScenario.withValues(alpha: 0.45)),
+      backgroundColor: kPanel2,
+      side: const BorderSide(color: kSeamLit),
       shape: square,
       labelStyle: readout(size: 12, color: kInk),
       deleteIconColor: kInkDim,
@@ -253,11 +219,5 @@ ThemeData buildTheme() {
   );
 }
 
-String phaseLabel(String p) => phaseLabels[p] ?? p;
-
-String fmtT(num t) {
-  final s = t.abs();
-  return t <= 0 ? 'T−${s.toStringAsFixed(1)} s' : 'T+${s.toStringAsFixed(1)} s';
-}
-
-String fmtAlt(num km) => km >= 1 ? '${km.toStringAsFixed(km >= 100 ? 0 : 1)} km' : '${(km * 1000).toStringAsFixed(0)} m';
+/// 0.4834 -> '48 %'.
+String pct(num? v) => v == null ? '–' : '${(v * 100).toStringAsFixed(0)} %';

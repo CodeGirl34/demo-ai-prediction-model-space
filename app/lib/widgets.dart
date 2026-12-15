@@ -3,11 +3,10 @@ import 'package:flutter/material.dart';
 import 'theme.dart';
 
 /// Where a number on screen comes from. Every panel says it, so nobody mistakes a
-/// simulated fault or a model guess for something NASA measured.
+/// model guess for something NASA measured.
 enum Evidence {
-  nasa('NASA data', kObserved, kObservedSoft, 'Measured or reconstructed by NASA'),
-  ai('AI output', kDerived, kDerivedSoft, 'Produced by our models'),
-  simulated('Simulated', kScenario, kScenarioSoft, 'Faults we injected on purpose to test the AI');
+  nasa('NASA data', kObserved, kObservedSoft, 'Telemetry and anomaly labels from NASA (SMAP & MSL)'),
+  ai('AI output', kDerived, kDerivedSoft, 'Produced by the four models in the notebook');
 
   const Evidence(this.label, this.color, this.soft, this.meaning);
   final String label;
@@ -180,30 +179,6 @@ class Metric extends StatelessWidget {
   }
 }
 
-class PhaseChip extends StatelessWidget {
-  const PhaseChip(this.phase, {super.key, this.large = false});
-  final String phase;
-  final bool large;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = phaseColors[phase] ?? kInkFaint;
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: large ? 12 : 8, vertical: large ? 7 : 3),
-      decoration: ShapeDecoration(
-        color: c.withValues(alpha: 0.12),
-        shape: chamfer(cut: large ? 6 : 4, side: c.withValues(alpha: 0.7)),
-      ),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
-        LedDot(color: c, size: large ? 7 : 5),
-        SizedBox(width: large ? 8 : 6),
-        Text(phaseLabel(phase).toUpperCase(),
-            style: consoleLabel(color: c, size: large ? 13 : 10, weight: FontWeight.w600)),
-      ]),
-    );
-  }
-}
-
 /// Small squared status badge.
 class Tag extends StatelessWidget {
   const Tag(this.text, {super.key, required this.color});
@@ -221,7 +196,7 @@ class Tag extends StatelessWidget {
       );
 }
 
-/// Keyboard hint, e.g. [1–3] workspaces.
+/// Keyboard hint, e.g. [1–2] workspaces.
 class KeyHint extends StatelessWidget {
   const KeyHint({super.key, required this.combo, required this.action});
   final String combo;
@@ -290,48 +265,6 @@ class LoadingOrError extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Coloured strip showing phases along the time axis.
-class PhaseStrip extends StatelessWidget {
-  const PhaseStrip({super.key, required this.phases, this.height = 12, this.upTo});
-  final List<String> phases;
-  final double height;
-  final int? upTo;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: height,
-      decoration: BoxDecoration(color: kInset, border: Border.all(color: kSeam)),
-      child: CustomPaint(painter: _StripPainter(phases, upTo), size: Size.infinite),
-    );
-  }
-}
-
-class _StripPainter extends CustomPainter {
-  _StripPainter(this.phases, this.upTo);
-  final List<String> phases;
-  final int? upTo;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (phases.isEmpty) return;
-    final n = phases.length;
-    final w = size.width / n;
-    int start = 0;
-    for (int i = 1; i <= n; i++) {
-      if (i == n || phases[i] != phases[start]) {
-        final visible = upTo == null || start <= upTo!;
-        final c = (phaseColors[phases[start]] ?? kInkFaint).withValues(alpha: visible ? 0.85 : 0.14);
-        canvas.drawRect(Rect.fromLTWH(start * w, 0, (i - start) * w + 0.5, size.height), Paint()..color = c);
-        start = i;
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _StripPainter old) => old.phases != phases || old.upTo != upTo;
 }
 
 /// Shared chart styling: seam grid, faint mono axis labels.

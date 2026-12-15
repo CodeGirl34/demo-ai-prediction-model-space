@@ -5,9 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'api.dart';
-import 'screens/journey_screen.dart';
+import 'screens/explain_screen.dart';
 import 'screens/overview_screen.dart';
-import 'screens/replay_screen.dart';
 import 'screens/telemetry_screen.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -38,15 +37,12 @@ class _Workspace {
 
 const _workspaces = [
   _Workspace('Overview', Icons.space_dashboard_outlined,
-      'The headline results, and the two real Mars landings the AI learned from.', [Evidence.nasa, Evidence.ai]),
-  _Workspace('Journey', Icons.public_outlined,
-      'Perseverance’s real 7-month trip from Earth to Mars in 3D, from NASA’s tracking data. Press play and drag to look around.',
-      [Evidence.nasa]),
-  _Workspace('Landing replay', Icons.flight_land_outlined,
-      'Replay a real Mars landing in 3D, step by step: entry, descent, landing. Break a sensor on purpose and watch whether the AI notices.',
-      [Evidence.nasa, Evidence.ai, Evidence.simulated]),
+      'How the four models compare on NASA SMAP and MSL telemetry: the notebook’s results.', [Evidence.nasa, Evidence.ai]),
+  _Workspace('Explain', Icons.school_outlined,
+      'The project step by step: the two spacecraft in 3D, a model catching an anomaly live, and what the models look like.',
+      [Evidence.nasa, Evidence.ai]),
   _Workspace('Telemetry', Icons.satellite_alt_outlined,
-      'Real Curiosity rover telemetry. Did the AI find the anomalies NASA engineers labeled?',
+      'One channel at a time: the telemetry, each model’s anomaly score, and the anomalies NASA engineers labeled.',
       [Evidence.nasa, Evidence.ai]),
 ];
 
@@ -63,7 +59,6 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   int tab = 0;
   _Link link = _Link.checking;
-  String? trainedOn;
 
   @override
   void initState() {
@@ -78,7 +73,6 @@ class _HomeShellState extends State<HomeShell> {
       if (!mounted) return;
       setState(() {
         link = h['status'] == 'ok' ? _Link.online : _Link.offline;
-        trainedOn = h['models_trained_on']?.toString();
       });
     } catch (_) {
       if (mounted) setState(() => link = _Link.offline);
@@ -90,10 +84,9 @@ class _HomeShellState extends State<HomeShell> {
   @override
   Widget build(BuildContext context) {
     final pages = [
-      OverviewScreen(api: widget.api, onOpenReplay: () => _go(2), onOpenJourney: () => _go(1)),
-      // animation only runs while this workspace is on screen
-      TickerMode(enabled: tab == 1, child: JourneyScreen(api: widget.api)),
-      TickerMode(enabled: tab == 2, child: ReplayScreen(api: widget.api)),
+      OverviewScreen(api: widget.api, onOpenTelemetry: () => _go(2), onOpenExplain: () => _go(1)),
+      // its animations only run while this workspace is on screen
+      TickerMode(enabled: tab == 1, child: ExplainScreen(api: widget.api)),
       TelemetryScreen(api: widget.api),
     ];
     final wide = MediaQuery.sizeOf(context).width >= 1024;
@@ -102,7 +95,7 @@ class _HomeShellState extends State<HomeShell> {
 
     final shell = wide
         ? Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            _StationRail(tab: tab, onSelect: _go, link: link, trainedOn: trainedOn, onRetryLink: _checkLink),
+            _StationRail(tab: tab, onSelect: _go, link: link, onRetryLink: _checkLink),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 _HeaderStrip(ws: ws, index: tab),
@@ -118,7 +111,7 @@ class _HomeShellState extends State<HomeShell> {
             Expanded(child: ColoredBox(color: kVoid, child: body)),
           ]);
 
-    // Console shortcuts: 1–4 switch workspaces.
+    // Console shortcuts: 1–3 switch workspaces.
     return CallbackShortcuts(
       bindings: {
         for (int i = 0; i < _workspaces.length; i++)
@@ -152,7 +145,7 @@ class BrandMark extends StatelessWidget {
       ]);
 }
 
-/// Mars limb with a descent trajectory curving in to a lit landing point.
+/// Planet limb with a trajectory curving in to a lit point.
 class _MarkPainter extends CustomPainter {
   const _MarkPainter();
 
@@ -200,11 +193,10 @@ class _MarkPainter extends CustomPainter {
 
 class _StationRail extends StatelessWidget {
   const _StationRail(
-      {required this.tab, required this.onSelect, required this.link, required this.trainedOn, required this.onRetryLink});
+      {required this.tab, required this.onSelect, required this.link, required this.onRetryLink});
   final int tab;
   final ValueChanged<int> onSelect;
   final _Link link;
-  final String? trainedOn;
   final VoidCallback onRetryLink;
 
   @override
@@ -216,11 +208,12 @@ class _StationRail extends StatelessWidget {
         Container(
           padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
           decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: kSeam))),
-          child: const BrandMark(),
+          // shrinks to fit when a large system font makes the title wider than the rail
+          child: const FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: BrandMark()),
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
-          child: _SystemStatus(link: link, trainedOn: trainedOn, onRetry: onRetryLink),
+          child: _SystemStatus(link: link, onRetry: onRetryLink),
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 6),
@@ -239,9 +232,8 @@ class _StationRail extends StatelessWidget {
 }
 
 class _SystemStatus extends StatelessWidget {
-  const _SystemStatus({required this.link, required this.trainedOn, required this.onRetry});
+  const _SystemStatus({required this.link, required this.onRetry});
   final _Link link;
-  final String? trainedOn;
   final VoidCallback onRetry;
 
   @override
@@ -276,18 +268,13 @@ class _SystemStatus extends StatelessWidget {
                     padding: const EdgeInsets.all(2), child: Text('RETRY', style: consoleLabel(color: kSignal, size: 9.5)))),
         ]),
         const SizedBox(height: 4),
-        row('Trained on', trainedOn == null ? '—' : _mission(trainedOn!)),
-        row('Landings', '2 on Mars'),
-        row('Telemetry', '27 sensors'),
+        row('Models', '4'),
+        row('Data', 'SMAP + MSL'),
+        row('Channels', '81'),
       ]),
     );
   }
 
-  static String _mission(String id) => switch (id.toLowerCase()) {
-        'm2020' => 'Perseverance',
-        'msl' => 'Curiosity',
-        _ => id,
-      };
 }
 
 class _NavButton extends StatefulWidget {
@@ -431,13 +418,13 @@ class _StatusBar extends StatelessWidget {
               TextSpan(children: [
                 const TextSpan(text: 'Research prototype on public NASA data — '),
                 TextSpan(text: 'not a flight system', style: const TextStyle(color: kInkDim)),
-                const TextSpan(text: '. Faults in the replay are simulated.'),
+                const TextSpan(text: '. Anomaly labels from NASA engineers.'),
               ]),
               style: const TextStyle(fontSize: 11, color: kInkFaint),
               overflow: TextOverflow.ellipsis,
             ),
           ),
-          const KeyHint(combo: '1–4', action: 'workspaces'),
+          const KeyHint(combo: '1–3', action: 'workspaces'),
         ]),
       );
 }
@@ -460,7 +447,9 @@ class _MobileTopBar extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: const BoxDecoration(color: kHull, border: Border(bottom: BorderSide(color: kSeam))),
       child: Row(children: [
-        const BrandMark(compact: true),
+        const Flexible(
+            child: FittedBox(
+                fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: BrandMark(compact: true))),
         const Spacer(),
         LedDot(color: color, pulse: link != _Link.offline),
         const SizedBox(width: 8),

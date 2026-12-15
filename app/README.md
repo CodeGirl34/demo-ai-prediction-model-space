@@ -1,6 +1,6 @@
 # spacecraft_ai_app
 
-Mission control dashboard for phase-aware spacecraft anomaly detection
+Dashboard for spacecraft telemetry anomaly detection on NASA SMAP & MSL
 
 ## Getting Started
 
